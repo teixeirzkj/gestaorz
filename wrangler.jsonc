@@ -1,0 +1,12 @@
+{
+  "name": "gestaofinanceirarz",
+  "account_id": "e42470d7bddc280efe351e7375c45eca",
+  "compatibility_date": "2026-11-30",
+  // SPA Vite com rotas por hash: so static assets, sem codigo de servidor.
+  // Caminho inexistente -> 404 (mesmo comportamento da Vercel, que nao tinha rewrites).
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "none"
+  },
+  "observability": { "enabled": true }
+}

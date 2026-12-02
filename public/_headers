@@ -1,0 +1,5 @@
+# Mesmos headers do vercel.json (aplicados pelo Workers Static Assets)
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
