@@ -1,42 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { supabase } from './supabase'
+import { api } from './api'
 import { toast } from '../components/ui'
 import type { Card, Column, MonthBalance, RecPayment, Recurring, Sale, Tx } from './types'
 
 type Table = 'board_columns' | 'cards' | 'sales' | 'transactions' | 'recurring' | 'recurring_payments' | 'month_balances'
 type Row = { id: string; created_at: string }
 
-const LS = 'gfrz:'
-const readLocal = <T,>(t: Table): T[] => {
-  try {
-    return JSON.parse(localStorage.getItem(LS + t) || '[]') as T[]
-  } catch {
-    return []
-  }
-}
-const writeLocal = <T,>(t: Table, rows: T[]) => localStorage.setItem(LS + t, JSON.stringify(rows))
-
 const backend = {
-  async list<T extends Row>(t: Table): Promise<T[]> {
-    if (!supabase) return readLocal<T>(t)
-    const { data, error } = await supabase.from(t).select('*').order('created_at')
-    if (error) throw error
-    return (data ?? []) as T[]
+  list: <T extends Row>(t: Table) => api.list<T>(t),
+  insert: async <T extends Row>(t: Table, rows: T[]) => {
+    await api.insert(t, rows)
   },
-  async insert<T extends Row>(t: Table, rows: T[]) {
-    if (!supabase) return writeLocal(t, [...readLocal<T>(t), ...rows])
-    const { error } = await supabase.from(t).insert(rows)
-    if (error) throw error
+  update: async <T extends Row>(t: Table, id: string, patch: Partial<T>) => {
+    await api.update(t, id, patch)
   },
-  async update<T extends Row>(t: Table, id: string, patch: Partial<T>) {
-    if (!supabase) return writeLocal(t, readLocal<T>(t).map((r) => (r.id === id ? { ...r, ...patch } : r)))
-    const { error } = await supabase.from(t).update(patch as Record<string, unknown>).eq('id', id)
-    if (error) throw error
-  },
-  async remove<T extends Row>(t: Table, id: string) {
-    if (!supabase) return writeLocal(t, readLocal<T>(t).filter((r) => r.id !== id))
-    const { error } = await supabase.from(t).delete().eq('id', id)
-    if (error) throw error
+  remove: async (t: Table, id: string) => {
+    await api.remove(t, id)
   },
 }
 
@@ -150,18 +129,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
           backend.list<Card>('cards'),
           backend.list<Sale>('sales'),
           backend.list<Tx>('transactions'),
-          backend.list<Recurring>('recurring').catch(() => {
-            toast('Para usar lançamentos fixos, execute supabase/002_recorrentes.sql no Supabase.')
-            return [] as Recurring[]
-          }),
-          backend.list<RecPayment>('recurring_payments').catch(() => {
-            toast('Para controlar quem pagou, execute supabase/003_pagamentos.sql no Supabase.')
-            return [] as RecPayment[]
-          }),
-          backend.list<MonthBalance>('month_balances').catch(() => {
-            toast('Para usar o saldo inicial do mês, execute supabase/004_saldo_inicial.sql no Supabase.')
-            return [] as MonthBalance[]
-          }),
+          backend.list<Recurring>('recurring'),
+          backend.list<RecPayment>('recurring_payments'),
+          backend.list<MonthBalance>('month_balances'),
         ])
         if (alive) {
           setRecurring(r)
@@ -175,7 +145,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setSales(s)
         setTxs(t)
       } catch {
-        if (alive) toast('Erro ao carregar os dados. Confira se o schema.sql foi executado no Supabase.')
+        if (alive) toast('Erro ao carregar os dados. Tente recarregar a página.')
       } finally {
         if (alive) setLoading(false)
       }

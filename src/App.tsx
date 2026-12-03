@@ -3,7 +3,7 @@ import { KanbanSquare, LayoutDashboard, LogOut, PiggyBank, ReceiptText, Trending
 import { useEffect, useState } from 'react'
 import { Button, Toaster, ease } from './components/ui'
 import { DataProvider, useData } from './lib/data'
-import { supabase } from './lib/supabase'
+import { api } from './lib/api'
 import Board from './pages/Board'
 import Dashboard from './pages/Dashboard'
 import Finance from './pages/Finance'
@@ -18,7 +18,6 @@ const PAGES = [
 ] as const
 type PageId = (typeof PAGES)[number]['id']
 
-const LOCAL_KEY = 'gfrz:local-session'
 const pageFromHash = (): PageId => {
   const h = location.hash.slice(1)
   return PAGES.some((p) => p.id === h) ? (h as PageId) : 'dashboard'
@@ -29,18 +28,11 @@ export default function App() {
   const [user, setUser] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
-    if (!supabase) {
-      setUser(sessionStorage.getItem(LOCAL_KEY) ? 'Modo local' : null)
-      return
-    }
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null))
-    const { data } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user.email ?? null))
-    return () => data.subscription.unsubscribe()
+    api.me().then(setUser, () => setUser(null))
   }, [])
 
   const logout = async () => {
-    if (supabase) await supabase.auth.signOut()
-    else sessionStorage.removeItem(LOCAL_KEY)
+    await api.logout().catch(() => null)
     setUser(null)
   }
 
@@ -51,12 +43,7 @@ export default function App() {
           <span className="spinner" />
         </div>
       ) : user === null ? (
-        <Login
-          onLocal={() => {
-            sessionStorage.setItem(LOCAL_KEY, '1')
-            setUser('Modo local')
-          }}
-        />
+        <Login onLogin={setUser} />
       ) : (
         <DataProvider key={user}>
           <Shell user={user} onLogout={logout} />

@@ -2,11 +2,23 @@
   "name": "gestaofinanceirarz",
   "account_id": "e42470d7bddc280efe351e7375c45eca",
   "compatibility_date": "2026-11-30",
-  // SPA Vite com rotas por hash: so static assets, sem codigo de servidor.
-  // Caminho inexistente -> 404 (mesmo comportamento da Vercel, que nao tinha rewrites).
+  // Worker (API + login) na frente dos arquivos estáticos do Vite. Dados no D1 (antes era Supabase).
+  // Caminho inexistente fora de /api -> 404 (mesmo comportamento da Vercel, que nao tinha rewrites).
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "none"
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gestaofinanceirarz",
+      "database_id": "012c78f0-5505-4d6d-b783-69d676562317"
+    }
+  ],
+  "vars": { "ADMIN_EMAIL": "riquelmetat@gmail.com" },
+  // Segredos (npx wrangler secret put NOME): APP_PASSWORD, SESSION_SECRET
   "observability": { "enabled": true }
 }
